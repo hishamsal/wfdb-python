@@ -77,6 +77,28 @@ def test_missed_beat_is_filled_only_when_asked():
     assert np.max(np.abs(filled - beats)) <= 2
 
 
+@pytest.mark.parametrize("offset", [-30, 30])
+def test_missed_beat_with_a_gap_in_the_search_window(offset):
+    beats = regular_beats()
+    signal = make_ecg(beats)
+    # The missing sample is inside the search window but outside the
+    # amplitude measurement around the missed beat.
+    signal[beats[40] + offset] = np.nan
+    detected = np.delete(beats, 40)
+    filled = processing.correct_beats(signal, detected, FS, fill_missed=True)
+    np.testing.assert_array_equal(filled, beats)
+
+
+def test_missing_search_window_is_skipped():
+    beats = regular_beats()
+    signal = make_ecg(beats)
+    signal[beats[40] - 40 : beats[40] + 41] = np.nan
+    detected = np.delete(beats, 40)
+    np.testing.assert_array_equal(
+        processing.correct_beats(signal, detected, FS, fill_missed=True), detected
+    )
+
+
 def test_pause_without_a_beat_is_not_filled():
     beats = np.delete(regular_beats(), 40)
     signal = make_ecg(beats)
