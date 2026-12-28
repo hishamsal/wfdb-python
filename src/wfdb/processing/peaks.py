@@ -531,7 +531,12 @@ def _fill_missed_beats(signal, beats, amplitudes, half_width):
             start = max(beats[j] + 1, expected - radius)
             stop = min(beats[j + 1], expected + radius + 1)
             window = signal[start:stop]
-            beat = start + int(np.argmax(np.abs(window - np.median(window))))
+            valid = np.flatnonzero(np.isfinite(window))
+            if not valid.size:
+                continue
+            values = window[valid]
+            peak = np.argmax(np.abs(values - np.median(values)))
+            beat = start + int(valid[peak])
             amplitude = np.ptp(
                 signal[max(0, beat - half_width) : beat + half_width + 1]
             )
